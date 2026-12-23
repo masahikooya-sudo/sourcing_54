@@ -1,6 +1,6 @@
 // No.58 社内ナレッジ検索の代わりになるローカル検索。
 // No.58 と接続するときは、searchKnowledge と同じ形（hits / excluded / registered）を返す処理に差し替える。
-import { STEP_FIELDS } from '../public/schema.js';
+import { KNOWLEDGE_TYPES, STEP_FIELDS, titleOf } from '../public/schema.js';
 
 const SYNONYMS = [
   ['saas', 'クラウド', 'サブスク', '継続契約'],
@@ -82,3 +82,16 @@ export function searchKnowledge(docs, query, context = '') {
     departments: [...new Set(live.filter((d) => d.type === 'regulation').map((d) => d.department).filter(Boolean))],
   };
 }
+
+/** 会話の流れ・案件・相談者の区分を踏まえて検索する */
+export function searchFor(docs, { text, history = [], asker, caseInfo }) {
+  const query = [...history, text, caseInfo?.category, caseInfo?.item].filter(Boolean).join('\n');
+  return searchKnowledge(docs, query, asker.role === '利用部門' ? '利用部門 発注 依頼' : '');
+}
+
+const toSource = (d) => ({
+  id: d.id, title: titleOf(d.type, d), source: KNOWLEDGE_TYPES[d.type].source, kind: d.kind ?? KNOWLEDGE_TYPES[d.type].label,
+  date: d.date, body: d.body ?? d.answer ?? d.notes ?? '', steps: d.steps?.map((s) => s.task),
+});
+/** 画面に出す資料の一覧 */
+export const sourcesOf = (search) => ({ hits: search.hits.map(toSource), excluded: search.excluded.map(toSource) });

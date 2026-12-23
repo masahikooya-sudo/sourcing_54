@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>購買業務相談 お試し版</title>
+  <meta name="claude:search" content="購買・調達の進め方を相談できる業務アプリのお試し版。質問を選ぶか入力すると、架空の社内規程と手順書をもとに、担当・必要書類・期間のステップ表と根拠を返す。ナレッジと案件の登録、編集、CSV 取り込みもできる。購買相談チャット、調達ヘルプデスク。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231f3d6b%22%2F%3E%3Cpath%20d%3D%22M9%2010h14M9%2016h14M9%2022h8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #eef1f5; --sheet: #fff; --ink: #1c2430; --sub: #5a6574; --line: #d3d9e2;
+  --navy: #1f3d6b; --navy-soft: #e6ecf6; --green: #1d6647; --green-soft: #e3f1ea;
+  --plum: #6d3f74; --plum-soft: #f3e9f4; --alert: #a5281f; --alert-soft: #fbeae8; --mark: #ffe9a8;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.75 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; overflow-wrap: anywhere; }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
+h1 { font-size: 24px; line-height: 1.4; }
+h2 { font-size: 16px; line-height: 1.5; }
+a { color: var(--navy); }
+small { font-size: 12px; color: var(--sub); font-weight: 400; }
+.muted { color: var(--sub); font-size: 13px; }
+:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+button, .button { font: inherit; font-size: 14px; line-height: 1.4; padding: 9px 16px; border-radius: 6px; border: 1px solid transparent; background: none; color: inherit; cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+.primary { background: var(--navy); color: #fff; font-weight: 600; }
+.primary:hover { background: #162e53; }
+.quiet { background: var(--sheet); border-color: #aeb8c6; }
+.quiet:hover { border-color: var(--navy); color: var(--navy); }
+.danger { background: var(--alert); color: #fff; }
+.link { padding: 4px 2px; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+input, select, textarea { font: inherit; font-size: 15px; color: inherit; background: var(--sheet); border: 1px solid #aeb8c6; border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0; }
+textarea { resize: vertical; line-height: 1.7; }
+
+.top { display: flex; align-items: center; gap: 28px; background: var(--navy); color: #fff; padding: 0 24px; height: 52px; }
+.top a { color: #fff; text-decoration: none; }
+.top :focus-visible { outline-color: #fff; }
+.brand { font-weight: 700; }
+.top nav { display: flex; gap: 4px; height: 100%; flex: 1; }
+.top nav a { display: flex; align-items: center; padding: 0 12px; font-size: 14px; opacity: .8; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+.top nav a:hover { opacity: 1; }
+.top nav a[aria-current] { opacity: 1; border-bottom-color: #fff; font-weight: 600; }
+.mode { font-size: 12px; white-space: nowrap; }
+.mode.simple { background: var(--mark); color: var(--ink); padding: 2px 8px; border-radius: 4px; }
+.notice { background: #fff6d9; border-bottom: 1px solid #e6d8a4; padding: 6px 24px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+
+.consult { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+.history { padding: 24px 0 24px 24px; }
+.history ul { list-style: none; padding: 0; margin-top: 14px; }
+.history p { margin-top: 14px; }
+.new { display: block; text-align: center; border: 1px solid #aeb8c6; border-radius: 6px; padding: 8px; background: var(--sheet); text-decoration: none; font-size: 14px; }
+.new:hover { border-color: var(--navy); }
+.history li { display: flex; align-items: flex-start; border-radius: 6px; }
+.history li.current { background: #dbe2ec; }
+.history li a { flex: 1; min-width: 0; padding: 8px 4px 8px 10px; color: var(--ink); text-decoration: none; font-size: 13px; line-height: 1.5; }
+.history li a:hover { color: var(--navy); }
+.history time { display: block; font-size: 12px; color: var(--sub); }
+.icon { padding: 7px 10px; color: var(--sub); font-size: 16px; }
+.icon:hover { color: var(--alert); }
+
+.desk { padding: 24px 24px 0; min-height: calc(100vh - 52px); display: flex; flex-direction: column; }
+.thread { flex: 1; display: grid; gap: 16px; align-content: start; padding-bottom: 28px; }
+.empty { padding: 7vh 0 0; max-width: 620px; }
+.empty > p { margin-top: 8px; color: var(--sub); }
+.empty ul { list-style: none; padding: 0; margin-top: 24px; border-top: 1px solid var(--line); }
+.empty li { border-bottom: 1px solid var(--line); }
+.empty li button { width: 100%; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; text-align: left; padding: 13px 4px; font-size: 15px; white-space: normal; border-radius: 0; }
+.empty li button:hover { color: var(--navy); }
+.empty li button > small { white-space: nowrap; }
+.empty li span small { display: block; line-height: 1.6; }
+
+.ask { scroll-margin-top: 12px; justify-self: end; max-width: min(640px, 92%); background: #dbe2ec; border-radius: 8px; padding: 10px 16px; }
+.ask-meta { font-size: 12px; color: var(--sub); }
+.ask-text { white-space: pre-wrap; }
+.answer { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 22px 28px 14px; min-width: 0; }
+.answer h3 { font-size: 16px; margin: 24px 0 8px; color: var(--navy); }
+.answer h3:first-child { margin-top: 0; }
+.answer h4 { margin: 14px 0 4px; }
+.answer-body ul, .answer-body ol { padding-left: 1.5em; }
+.answer-body li + li { margin-top: 5px; }
+.wait { color: var(--sub); }
+.wait::after { content: "…"; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.answer table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+.answer th { text-align: left; font-size: 12px; color: var(--sub); font-weight: 600; border-bottom: 2px solid var(--navy); padding: 6px 10px; white-space: nowrap; }
+.answer td { border-bottom: 1px solid var(--line); padding: 10px; vertical-align: top; }
+.answer td:first-child { color: var(--navy); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.answer td:nth-child(2) { font-weight: 600; min-width: 13em; }
+.answer td:nth-child(3), .answer td:nth-child(5) { min-width: 6.5em; }
+.answer td:last-child { font-size: 12px; min-width: 11em; }
+mark { background: var(--mark); color: inherit; padding: 1px 4px; border-radius: 3px; font-weight: 600; }
+.tag { display: inline-block; font-size: 11px; line-height: 1.5; font-weight: 600; padding: 1px 6px; margin-right: 5px; border-radius: 3px; background: #e4e7ec; color: var(--sub); white-space: nowrap; }
+.tag.rule { background: var(--navy-soft); color: var(--navy); }
+.tag.pd { background: var(--green-soft); color: var(--green); }
+.tag.case { background: var(--plum-soft); color: var(--plum); }
+.off .tag { background: var(--alert-soft); color: var(--alert); }
+.handoff { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.handoff p { width: 100%; font-size: 13px; color: var(--sub); }
+.sources { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
+.sources summary { cursor: pointer; color: var(--sub); }
+.sources > ul { list-style: none; padding: 6px 0 0; }
+.sources > ul > li { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.sources > ul > li:first-child { border-top: 0; }
+.sources .tag { justify-self: start; align-self: start; margin-top: 2px; }
+.sources small { margin-left: 8px; }
+.sources p { white-space: pre-wrap; }
+.sources ol { padding-left: 1.5em; }
+.answer-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; margin-top: 10px; font-size: 12px; color: var(--sub); }
+
+.composer { position: sticky; bottom: 0; background: var(--sheet); border: 1px solid #aeb8c6; border-bottom: 0; border-radius: 10px 10px 0 0; padding: 12px 14px; box-shadow: 0 -4px 16px rgb(28 36 48 / 7%); }
+.composer > textarea { border: 0; padding: 4px; resize: none; display: block; }
+.composer > textarea:focus { outline: none; }
+.composer:focus-within { border-color: var(--navy); }
+.composer-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
+.composer-row .primary { margin-left: auto; }
+.roles { border: 0; padding: 0; margin: 0; display: flex; }
+.roles legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.roles label { position: relative; }
+.roles input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.roles span { display: block; font-size: 13px; padding: 5px 11px; border: 1px solid #aeb8c6; }
+.roles label:first-of-type span { border-radius: 6px 0 0 6px; }
+.roles label:last-of-type span { border-radius: 0 6px 6px 0; border-left: 0; }
+.roles input:checked + span { background: var(--navy); border-color: var(--navy); color: #fff; }
+.roles input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: 2px; }
+.inline { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); white-space: nowrap; }
+.inline input { width: 110px; } .inline.wide select { width: 200px; }
+.inline input, .inline select { font-size: 13px; padding: 5px 8px; color: var(--ink); }
+.error { color: var(--alert); background: var(--alert-soft); padding: 8px 12px; border-radius: 6px; font-size: 14px; margin-bottom: 8px; }
+
+.page { max-width: 1000px; margin: 0 auto; padding: 32px 24px 64px; }
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+.page-head p { color: var(--sub); font-size: 14px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid #aeb8c6; margin-bottom: 14px; overflow-x: auto; }
+.tabs a { padding: 9px 14px; text-decoration: none; color: var(--sub); font-size: 14px; white-space: nowrap; border-bottom: 3px solid transparent; }
+.tabs a[aria-current] { color: var(--navy); font-weight: 600; border-bottom-color: var(--navy); }
+.tabs small { margin-left: 6px; }
+.caution { background: #fff6d9; border-radius: 6px; padding: 9px 14px; font-size: 14px; margin-top: 12px; }
+.records { list-style: none; padding: 0; margin-top: 14px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; }
+.records > li { display: flex; gap: 20px; justify-content: space-between; padding: 16px 20px; }
+.records > li + li { border-top: 1px solid var(--line); }
+.records > li.off .record { color: var(--sub); }
+.record { min-width: 0; }
+.record h2 .tag { margin-left: 8px; }
+.record p { white-space: pre-wrap; font-size: 14px; }
+.record ol { padding-left: 1.5em; font-size: 14px; }
+.record li small { display: block; }
+.record dl { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 6px; }
+.record dt { font-size: 12px; color: var(--sub); }
+.record dd { font-size: 14px; white-space: pre-wrap; }
+.row-actions { display: flex; gap: 10px; align-items: flex-start; }
+.none { background: var(--sheet); border: 1px dashed #aeb8c6; border-radius: 8px; padding: 36px; text-align: center; color: var(--sub); margin-top: 14px; }
+
+dialog { border: 0; border-radius: 10px; padding: 24px; width: min(720px, calc(100vw - 24px)); color: inherit; box-shadow: 0 12px 48px rgb(28 36 48 / 30%); }
+dialog::backdrop { background: rgb(28 36 48 / 45%); }
+dialog h2 { font-size: 18px; margin-bottom: 14px; } dialog h3 { font-size: 15px; margin: 20px 0 8px; }
+.fields, .step { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.fields label > span, .step label > span { display: block; font-size: 13px; color: var(--sub); }
+.fields em { font-style: normal; color: var(--alert); font-size: 11px; margin-left: 6px; } .step em { display: none; }
+.full { grid-column: 1 / -1; }
+.step { border-top: 1px solid var(--line); padding: 12px 0; }
+.step .link { justify-self: start; }
+.confirm { white-space: pre-wrap; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+dialog .error { margin: 14px 0 0; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px); background: var(--ink); color: #fff; font-size: 14px; padding: 10px 18px; border-radius: 6px; opacity: 0; pointer-events: none; transition: .2s; max-width: calc(100vw - 32px); z-index: 5; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 860px) {
+  .top { gap: 12px; padding: 0 14px; } .top nav a { padding: 0 8px; }
+  .notice { padding: 6px 14px; }
+  .consult { display: block; }
+  .history { padding: 14px 14px 0; } .history ul { max-height: 132px; overflow: auto; margin-top: 8px; } .history p { display: none; }
+  .desk { padding: 14px 14px 0; min-height: calc(100vh - 160px); }
+  .empty { padding-top: 16px; }
+  .answer { padding: 16px 16px 10px; }
+  .answer table, .answer tbody, .answer tr, .answer td { display: block; }
+  .answer thead { display: none; }
+  .answer tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .answer td, .answer td:last-child { border: 0; padding: 2px 0; font-size: 14px; min-width: 0 !important; }
+  .answer td::before { content: attr(data-label) "："; color: var(--sub); font-size: 12px; font-weight: 400; }
+  .answer td:first-child { text-align: left; }
+  .answer td:nth-child(2)::before { content: none; }
+  .inline.wide { flex: 1; } .inline.wide select { width: 100%; }
+  .page { padding: 20px 14px 48px; }
+  .records > li { flex-direction: column; gap: 6px; padding: 14px; }
+}
+@media (max-width: 520px) {
+  .toast { bottom: auto; top: 64px; width: max-content; }
+  .brand { display: none; }
+  .fields, .step { grid-template-columns: 1fr; }
+  .inline input { width: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#home">購買業務相談</a>
+    <nav aria-label="メイン">
+      <a href="#home">相談</a>
+      <a href="#cases">案件</a>
+      <a href="#knowledge">ナレッジ</a>
+    </nav>
+    <span id="mode" class="mode"></span>
+  </header>
+  <div id="notice" class="notice" hidden></div>
+  <main id="view"></main>
+  <dialog id="dialog"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>このアプリは JavaScript を有効にしてご利用ください。</noscript>
+  <script type="module">
+// public/schema.js
+var STATUS = { key: "status", label: "状態", type: "select", options: ["有効", "廃止"], required: true };
+var DEPT = { key: "department", label: "所管部門" };
+var STEP_FIELDS = [
+  { key: "task", label: "やること", required: true },
+  { key: "owner", label: "担当" },
+  { key: "docs", label: "必要書類・承認" },
+  { key: "duration", label: "目安の期間" }
+];
+var KNOWLEDGE_TYPES = {
+  regulation: {
+    label: "調達規程・決裁基準",
+    source: "社内規程",
+    cycle: "改定のたび",
+    keys: ["docName", "article"],
+    fields: [
+      { key: "kind", label: "種別", type: "select", options: ["調達規程", "決裁基準"], required: true },
+      { key: "docName", label: "文書名", required: true },
+      { key: "article", label: "条番号", required: true },
+      { key: "body", label: "本文", type: "textarea", required: true },
+      DEPT,
+      { key: "date", label: "改定日", type: "date", required: true },
+      STATUS
+    ]
+  },
+  procedure: {
+    label: "購買手順書",
+    source: "社内規程",
+    cycle: "改定のたび",
+    keys: ["name"],
+    hasSteps: true,
+    fields: [
+      { key: "name", label: "手順名", required: true },
+      DEPT,
+      { key: "date", label: "改定日", type: "date", required: true },
+      STATUS
+    ]
+  },
+  faq: {
+    label: "社内FAQ",
+    source: "社内規程",
+    cycle: "月1回",
+    keys: ["question"],
+    fields: [
+      { key: "question", label: "質問", required: true },
+      { key: "answer", label: "回答", type: "textarea", required: true },
+      { ...DEPT, required: true },
+      { key: "date", label: "更新日", type: "date", required: true }
+    ]
+  },
+  playbook: {
+    label: "進め方の型（P&D）",
+    source: "P&Dノウハウ",
+    cycle: "四半期ごと",
+    keys: ["name"],
+    hasSteps: true,
+    fields: [
+      { key: "name", label: "場面", required: true },
+      { key: "notes", label: "注意点", type: "textarea" },
+      { key: "date", label: "更新日", type: "date" }
+    ]
+  }
+};
+var CASE_FIELDS = [
+  { key: "name", label: "案件名", required: true },
+  { key: "category", label: "カテゴリ" },
+  { key: "item", label: "品目" },
+  { key: "quantity", label: "数量" },
+  { key: "budget", label: "予算（円）", type: "number" },
+  { key: "dueDate", label: "希望納期", type: "date" },
+  { key: "contract", label: "現行契約", type: "select", options: ["不明", "あり", "なし"], required: true },
+  { key: "progress", label: "進行状況" },
+  { key: "schedule", label: "スケジュール", type: "textarea" }
+];
+var ROLES = ["調達担当者", "利用部門"];
+var HANDOFF_AGENTS = [
+  { no: 55, name: "品目別専門知識検索", topic: "品目の仕様・商慣習" },
+  { no: 56, name: "ソーシング手法提案", topic: "見積の取り方・依頼先の選び方" },
+  { no: 57, name: "価格交渉ノウハウ提案", topic: "価格交渉" },
+  { no: 58, name: "社内ナレッジ検索", topic: "社内資料の詳細" }
+];
+function titleOf(type, d) {
+  if (type === "regulation") return `${d.docName} ${d.article}`;
+  if (type === "faq") return `社内FAQ「${d.question}」`;
+  return d.name;
+}
+
+// server/validate.js
+var InputError = class extends Error {
+};
+var text = (v) => v === void 0 || v === null ? "" : String(v).trim();
+function normalizeDate(value, label) {
+  const m = value.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/);
+  if (!m) throw new InputError(`${label}は YYYY-MM-DD の形で入力してください（入力値：${value}）`);
+  const iso = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  const d = /* @__PURE__ */ new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) {
+    throw new InputError(`${label}に存在しない日付が入力されています（入力値：${value}）`);
+  }
+  return iso;
+}
+function pick(fields, input) {
+  const out = {};
+  for (const f of fields) {
+    let v = text(input?.[f.key]);
+    if (!v && f.required) throw new InputError(`${f.label}を入力してください`);
+    if (v && f.type === "select" && !f.options.includes(v)) {
+      throw new InputError(`${f.label}は「${f.options.join("／")}」から選んでください（入力値：${v}）`);
+    }
+    if (v && f.type === "date") v = normalizeDate(v, f.label);
+    if (v && f.type === "number") {
+      const n = Number(v.normalize("NFKC").replaceAll(",", ""));
+      if (!Number.isFinite(n) || n < 0) throw new InputError(`${f.label}は0以上の数字で入力してください`);
+      v = n;
+    }
+    out[f.key] = v;
+  }
+  return out;
+}
+function validateKnowledge(type, input) {
+  const def = Object.hasOwn(KNOWLEDGE_TYPES, type) ? KNOWLEDGE_TYPES[type] : null;
+  if (!def) throw new InputError("ナレッジの種類が正しくありません");
+  const doc = { type, ...pick(def.fields, input) };
+  if (def.hasSteps) {
+    const steps = Array.isArray(input.steps) ? input.steps : [];
+    doc.steps = steps.filter((s) => STEP_FIELDS.some((f) => text(s?.[f.key]))).map((s) => pick(STEP_FIELDS, s));
+    if (!doc.steps.length) throw new InputError("ステップを1つ以上入力してください");
+  }
+  return doc;
+}
+var validateCase = (input) => pick(CASE_FIELDS, input);
+
+// server/csv.js
+function parseCsv(src) {
+  const s = src.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [], cell2 = "", quoted = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === '"' && s[i + 1] === '"') {
+        cell2 += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else cell2 += c;
+    } else if (c === '"' && cell2 === "") quoted = true;
+    else if (c === ",") {
+      row.push(cell2);
+      cell2 = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && s[i + 1] === "\n") i++;
+      row.push(cell2);
+      rows.push(row);
+      row = [];
+      cell2 = "";
+    } else cell2 += c;
+  }
+  if (quoted) throw new InputError('CSV の引用符（"）が閉じられていません');
+  if (cell2 !== "" || row.length) {
+    row.push(cell2);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((v) => v.trim()));
+}
+var columnsOf = (def) => def.hasSteps ? [...def.fields, ...STEP_FIELDS] : def.fields;
+function csvToDocs(type, src) {
+  const def = KNOWLEDGE_TYPES[type];
+  const [header, ...rows] = parseCsv(src);
+  if (!header || !rows.length) throw new InputError("CSV にデータ行がありません");
+  const names = header.map((h2) => h2.trim());
+  const cols = columnsOf(def);
+  const missing = cols.filter((c) => c.required && !names.includes(c.label)).map((c) => c.label);
+  if (missing.length) throw new InputError(`CSV に次の列がありません：${missing.join("、")}`);
+  const drafts = [];
+  const byName = /* @__PURE__ */ new Map();
+  rows.forEach((r, i) => {
+    const rec = Object.fromEntries(cols.map((c) => [c.key, r[names.indexOf(c.label)] ?? ""]));
+    if (!def.hasSteps) {
+      drafts.push({ rec, line: i + 2 });
+      return;
+    }
+    const key = rec.name.trim();
+    let d = byName.get(key);
+    if (!d) {
+      d = { rec: { ...rec, steps: [] }, line: i + 2 };
+      byName.set(key, d);
+      drafts.push(d);
+    }
+    d.rec.steps.push(rec);
+  });
+  const seen = /* @__PURE__ */ new Set();
+  return drafts.map(({ rec, line }) => {
+    try {
+      const doc = validateKnowledge(type, rec);
+      const key = docKey(doc);
+      if (seen.has(key)) throw new InputError(`「${titleOf(type, doc)}」が CSV の中で重複しています`);
+      seen.add(key);
+      return doc;
+    } catch (e) {
+      if (e instanceof InputError) throw new InputError(`${line}行目：${e.message}`);
+      throw e;
+    }
+  });
+}
+var docKey = (doc) => JSON.stringify([doc.type, ...KNOWLEDGE_TYPES[doc.type].keys.map((k) => doc[k])]);
+function docsToCsv(type, docs) {
+  const def = KNOWLEDGE_TYPES[type];
+  const cols = columnsOf(def);
+  const esc2 = (v) => /[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
+  const line = (rec) => cols.map((c) => esc2(String(rec[c.key] ?? ""))).join(",");
+  const rows = docs.flatMap((d) => def.hasSteps ? d.steps.map((s) => line({ ...d, ...s })) : [line(d)]);
+  return `\uFEFF${[cols.map((c) => c.label).join(","), ...rows].join("\r\n")}\r
+`;
+}
+
+// server/search.js
+var SYNONYMS = [
+  ["saas", "クラウド", "サブスク", "継続契約"],
+  ["什器", "備品", "家具", "机", "デスク", "椅子", "オフィスチェア"],
+  ["買い替え", "買替", "入替", "入れ替え", "購入", "発注"],
+  ["更新", "継続", "延長"],
+  ["決裁", "承認者", "稟議", "決裁者"],
+  ["見積", "相見積", "見積書", "見積もり"],
+  ["依頼", "申請", "購買依頼書"]
+];
+var LIMITS = { regulation: 10, procedure: 3, faq: 4, playbook: 3 };
+var normalize = (s) => String(s).normalize("NFKC").toLowerCase();
+function tokens(src) {
+  const s = normalize(src);
+  const out = new Set(s.match(/[a-z][a-z0-9]+/g) ?? []);
+  for (const run of s.match(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー]+/gu) ?? []) {
+    for (let i = 0; i < run.length - 1; i++) {
+      const bi = run.slice(i, i + 2);
+      if (!/^\p{sc=Hiragana}+$/u.test(bi)) out.add(bi);
+    }
+  }
+  return out;
+}
+function expand(query) {
+  const q = normalize(query);
+  const extra = SYNONYMS.filter((g) => g.some((w) => q.includes(w))).flat();
+  return [q, ...extra].join(" ");
+}
+var fullText = (d) => [
+  d.docName,
+  d.article,
+  d.name,
+  d.question,
+  d.answer,
+  d.body,
+  d.notes,
+  ...(d.steps ?? []).flatMap((s) => STEP_FIELDS.map((f) => s[f.key]))
+].filter(Boolean).join("\n");
+var headText = (d) => [d.docName, d.name, d.question].filter(Boolean).join(" ");
+function matchesTitle(doc, query) {
+  const q = tokens(expand(query));
+  return [...tokens(headText(doc))].some((t) => q.has(t));
+}
+function searchKnowledge(docs, query, context = "") {
+  const base = tokens(expand(query));
+  const withContext = tokens(expand(`${query} ${context}`));
+  const indexed = docs.map((doc) => ({ doc, body: tokens(fullText(doc)), head: tokens(headText(doc)) }));
+  const df = /* @__PURE__ */ new Map();
+  for (const d of indexed) for (const t of d.body) df.set(t, (df.get(t) ?? 0) + 1);
+  const scored = indexed.map(({ doc, body, head }) => {
+    let score = 0;
+    for (const t of doc.type === "regulation" ? withContext : base) {
+      if (!body.has(t)) continue;
+      score += Math.log(1 + docs.length / df.get(t)) * (head.has(t) ? 2 : 1);
+    }
+    return { doc, score: score / Math.sqrt(1 + body.size / 60) };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+  const top = (type) => scored.find((x) => x.doc.type === "regulation" === (type === "regulation"))?.score ?? 0;
+  const relevant = scored.filter((x) => x.score >= top(x.doc.type) * 0.15);
+  const active = relevant.filter((x) => x.doc.status !== "廃止");
+  const hits = Object.entries(LIMITS).flatMap(([type, n]) => active.filter((x) => x.doc.type === type).slice(0, n));
+  const live = docs.filter((d) => d.status !== "廃止");
+  return {
+    hits: hits.map((x) => x.doc),
+    // 廃止された規程は根拠にしないため、回答側には渡さず画面にだけ出す
+    excluded: relevant.filter((x) => x.doc.status === "廃止").slice(0, 5).map((x) => x.doc),
+    registered: {
+      調達規程: live.filter((d) => d.kind === "調達規程").length,
+      決裁基準: live.filter((d) => d.kind === "決裁基準").length,
+      購買手順書: live.filter((d) => d.type === "procedure").length,
+      社内FAQ: live.filter((d) => d.type === "faq").length,
+      進め方の型: live.filter((d) => d.type === "playbook").length
+    },
+    departments: [...new Set(live.filter((d) => d.type === "regulation").map((d) => d.department).filter(Boolean))]
+  };
+}
+function searchFor(docs, { text: text2, history = [], asker, caseInfo }) {
+  const query = [...history, text2, caseInfo?.category, caseInfo?.item].filter(Boolean).join("\n");
+  return searchKnowledge(docs, query, asker.role === "利用部門" ? "利用部門 発注 依頼" : "");
+}
+var toSource = (d) => ({
+  id: d.id,
+  title: titleOf(d.type, d),
+  source: KNOWLEDGE_TYPES[d.type].source,
+  kind: d.kind ?? KNOWLEDGE_TYPES[d.type].label,
+  date: d.date,
+  body: d.body ?? d.answer ?? d.notes ?? "",
+  steps: d.steps?.map((s) => s.task)
+});
+var sourcesOf = (search) => ({ hits: search.hits.map(toSource), excluded: search.excluded.map(toSource) });
+
+// server/seed.js
+var step = (task, owner, docs, duration) => ({ task, owner, docs, duration });
+var reg = (docName, article, body, status = "有効", date = "2025-04-01") => ({
+  type: "regulation",
+  kind: "調達規程",
+  docName,
+  article,
+  body,
+  department: "調達部",
+  date,
+  status
+});
+function seed() {
+  return {
+    knowledge: [
+      reg("調達規程（サンプル）", "第3条", "物品・サービスの発注は、調達部が行う。利用部門は、取引先に対して自ら発注、発注の約束、価格の合意をしてはならない。"),
+      reg("調達規程（サンプル）", "第5条", "利用部門は、購買を希望するとき、購買依頼書に品目、数量、用途、希望納期、予算を記入し、所属長の承認を得て調達部に提出する。"),
+      reg("調達規程（サンプル）", "第8条", "調達部は、原則として複数の取引先から見積を取得し、比較のうえ取引先を選定する。1社のみから見積を取得する場合は、理由書を作成する。"),
+      reg("調達規程（サンプル）", "第11条", "発注の決裁者および決裁区分は、別に定める決裁基準による。"),
+      reg("調達規程（サンプル）", "第14条", "継続契約（SaaS、保守、業務委託など）を更新するときは、契約満了前に、利用実績と継続の必要性を確認する。自動更新を理由に確認を省略してはならない。"),
+      reg("旧購買取扱要領（サンプル）", "第4条", "什器・備品の買い替えは、利用部門が直接発注することができる。", "廃止", "2015-04-01"),
+      {
+        type: "procedure",
+        name: "継続契約（SaaS・保守）更新手順（サンプル）",
+        department: "調達部",
+        date: "2025-04-01",
+        status: "有効",
+        steps: [
+          step("現行契約の満了日・解約通知期限・自動更新の有無を確認する", "調達担当者", "現行契約書", "1〜2営業日"),
+          step("利用実績と継続の必要性を利用部門に確認する", "利用部門", "利用状況確認シート", "1週間"),
+          step("更新条件の見積を取得し、必要に応じて代替サービスと比較する", "調達担当者", "見積書（1社のみの場合は理由書）", "2週間"),
+          step("決裁基準に沿って決裁を受ける", "調達担当者", "稟議書、見積比較表", "1週間"),
+          step("契約を更新し、次回の満了日を台帳に登録する", "調達担当者", "契約書、契約台帳", "1週間")
+        ]
+      },
+      {
+        type: "procedure",
+        name: "什器・備品購入手順（サンプル）",
+        department: "調達部",
+        date: "2025-04-01",
+        status: "有効",
+        steps: [
+          step("購買依頼書を作成し、所属長の承認を得て調達部に提出する", "利用部門", "購買依頼書、所属長の承認", "2〜3営業日"),
+          step("依頼内容（仕様・数量・設置場所・既存品の処分）を確認する", "調達担当者", "購買依頼書", "2営業日"),
+          step("複数の取引先から見積を取得し、比較する", "調達担当者", "見積書、見積比較表", "1〜2週間"),
+          step("決裁基準に沿って決裁を受ける", "調達担当者", "稟議書", "1週間"),
+          step("発注する", "調達担当者", "注文書", "1営業日"),
+          step("納品物を検収し、調達部に報告する", "利用部門", "納品書、検収書", "納品後3営業日以内")
+        ]
+      },
+      { type: "faq", question: "急ぎの場合、利用部門が先に発注してもよいですか？", answer: "急ぎの場合でも利用部門からは発注できません。購買依頼書に希望納期と理由を記入し、調達部に相談してください。", department: "調達部", date: "2025-10-01" },
+      { type: "faq", question: "購買依頼書はどこにありますか？", answer: "社内ポータルの「申請書一覧」から入手できます。", department: "調達部", date: "2025-10-01" },
+      {
+        type: "playbook",
+        name: "SaaS・継続契約の更新（サンプル）",
+        date: "2025-10-01",
+        notes: "解約通知期限は満了日より前にあることが多く、過ぎると条件を見直しにくくなる。\n契約ID数と実際の利用ID数の差を先に確認しておくと、見直しの余地が分かりやすい。",
+        steps: [
+          step("解約通知期限から逆算してスケジュールを引く", "調達担当者", "スケジュール表", "1営業日"),
+          step("契約ID数と利用ID数の差を確認する", "利用部門", "利用ログ", "3営業日")
+        ]
+      },
+      {
+        type: "playbook",
+        name: "什器・備品の買い替え（サンプル）",
+        date: "2025-10-01",
+        notes: "搬入経路、設置作業、既存品の引き取り費用が見積から漏れやすい。\n利用部門が業者と先に話を進めていると、比較見積がとりにくくなる。",
+        steps: [step("既存品の処分方法と搬入条件を先に決める", "利用部門", "設置場所の図面", "1週間")]
+      }
+    ],
+    cases: [
+      { name: "勤怠管理SaaS 更新（サンプル）", category: "IT・SaaS", item: "勤怠管理クラウドサービス", quantity: "300 ID", budget: 36e5, dueDate: "2027-03-31", contract: "あり", progress: "利用実績の確認中", schedule: "1月：利用実績の確認\n2月：見積取得・比較\n3月：決裁・契約更新" },
+      { name: "本社会議室 什器入替（サンプル）", category: "什器・備品", item: "会議用テーブル・椅子", quantity: "テーブル10台、椅子40脚", budget: "", dueDate: "", contract: "不明", progress: "購買依頼書の作成前", schedule: "" }
+    ]
+  };
+}
+
+// server/simple.js
+var CATEGORIES = [
+  ["価格交渉", /交渉|値下げ|値引|値上げ|コストダウン/, 57],
+  ["見積取得・選定の方法", /見積|相見積|選定|依頼先|rfp|rfi|候補先/i, 56],
+  ["品目の知識", /仕様|商慣習|相場|スペック|違いは/, 55],
+  ["手続き・規程", /規程|決裁|承認|稟議|ルール|手続|申請/, null]
+];
+var cell = (s) => String(s || "－").replaceAll("|", "／").replace(/\s*\n\s*/g, " ");
+var APPROVAL = /決裁|承認者|誰が承認|金額基準|稟議/;
+function simpleAnswer({ text: text2, history = [], asker, caseInfo, search }) {
+  const all = [...history, text2].join("\n").normalize("NFKC");
+  const now = text2.normalize("NFKC");
+  const [category, , agentNo] = CATEGORIES.find(([, re]) => re.test(now)) ?? ["進め方の全体像", null, null];
+  const query = [...history, text2, caseInfo?.category, caseInfo?.item].filter(Boolean).join("\n");
+  const byType = (t) => search.hits.filter((d) => d.type === t);
+  const approval = APPROVAL.test(now);
+  const criteria = byType("regulation").filter((d) => d.kind === "決裁基準");
+  const dept = search.departments.join("、") || "所管部門（要確認）";
+  const procedure = approval ? null : byType("procedure").find((d) => matchesTitle(d, query));
+  const playbook = approval ? null : byType("playbook").find((d) => matchesTitle(d, query));
+  const isUserDept = asker.role === "利用部門";
+  const questions = [];
+  if (!approval) {
+    if (/更新|継続|saas|保守|サブスク|委託/i.test(all) && !["あり", "なし"].includes(caseInfo?.contract) && !/契約(中|書|は|が)|現行契約|満了|新規/.test(all)) {
+      questions.push("現行契約はありますか？ある場合は、満了日と解約通知期限（解約を申し出る期限）を教えてください。");
+    }
+    if (!caseInfo?.budget && !/\d[\d,.]*\s*(億|千|百|万)*\s*円/.test(all)) questions.push("おおよその金額規模（予算）はいくらですか？");
+    if (!caseInfo?.dueDate && !/納期|期限|まで|月末|年度|\d+月/.test(all)) questions.push("希望納期や、いつまでに必要かの期限はありますか？");
+  }
+  const rows = [];
+  if (approval) {
+    if (criteria.length) criteria.forEach((d) => rows.push([d.body, "－", "－", "－", `【社内規程】${titleOf(d.type, d)}`]));
+    else rows.push([`決裁者・決裁区分を${dept}に確認する`, asker.role, "規程の確認が必要", "規程の確認が必要", "決裁基準が見つかりません"]);
+  } else if (procedure) {
+    procedure.steps.forEach((s) => rows.push([s.task, s.owner, s.docs, s.duration, `【社内規程】${titleOf(procedure.type, procedure)}`]));
+  } else if (playbook) {
+    playbook.steps.forEach((s) => rows.push([s.task, s.owner, s.docs, s.duration, `【P&Dノウハウ】${titleOf(playbook.type, playbook)}`]));
+  } else {
+    rows.push([`該当する手順を${dept}に確認する`, asker.role, "規程の確認が必要", "規程の確認が必要", "該当する手順書が見つかりません"]);
+  }
+  const notes = [];
+  if (approval && !criteria.length) notes.push(`決裁者・決裁区分は規程の確認が必要です。決裁基準が見つからないため、推測では回答しません。所管部門：${dept}`);
+  if (!approval && !procedure) notes.push(`社内の手順書が見つかりません。規程の確認が必要です。所管部門：${dept}`);
+  const ban = isUserDept && byType("regulation").find((d) => /発注/.test(d.body) && /利用部門/.test(d.body));
+  if (isUserDept) {
+    notes.push(ban ? `自部門で取引先に発注せず、${dept}に依頼してください（【社内規程】${titleOf(ban.type, ban)}）。` : `発注は自部門で進めず、先に${dept}へ相談してください。発注できる部門は規程の確認が必要です。`);
+  }
+  const cited = byType("regulation").filter((d) => d.kind === "調達規程").slice(0, 4);
+  cited.filter((d) => d !== ban).forEach((d) => notes.push(`${d.body}（【社内規程】${titleOf(d.type, d)}）`));
+  playbook?.notes?.split("\n").filter(Boolean).forEach((n) => notes.push(`${n}（【P&Dノウハウ】${titleOf(playbook.type, playbook)}）`));
+  const used = [...new Set([...approval ? criteria : [procedure], ban, ...cited].filter(Boolean))];
+  const evidence = used.map((d) => `【社内規程】${titleOf(d.type, d)}`);
+  if (playbook) evidence.push(`【P&Dノウハウ】${titleOf(playbook.type, playbook)}`);
+  if (caseInfo) evidence.push(`【実績データ】${caseInfo.name}`);
+  const agent = HANDOFF_AGENTS.find((a) => a.no === agentNo);
+  const list = (items) => items.map((x) => `- ${cell(x)}`).join("\n");
+  return [
+    `## 相談の要点
+${asker.role}からの「${cell(text2)}」という相談です（分類：${category}）。`,
+    questions.length && `## 確認したいこと
+${questions.slice(0, 3).map((q, i) => `${i + 1}. ${q}`).join("\n")}`,
+    `## 進め方の提案
+| ステップ | やること | 担当 | 必要な書類・承認 | 目安の期間 | 根拠 |
+|---|---|---|---|---|---|
+${rows.map((r, i) => `| ${i + 1} | ${r.map(cell).join(" | ")} |`).join("\n")}`,
+    notes.length && `## 注意点
+${list(notes)}`,
+    `## 根拠
+${list(evidence.length ? evidence : ["該当する資料が見つかりませんでした"])}`,
+    agent && `## 詳しく調べる場合
+- ${agent.name}エージェント：${agent.topic}について、この相談の内容を引き継ぐ`
+  ].filter(Boolean).join("\n\n");
+}
+
+// demo/backend.js
+var KEY = "purchasing-consult-demo";
+var newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+var withId = (d) => ({ id: newId(), ...d });
+var initial = () => {
+  const s = seed();
+  return { knowledge: s.knowledge.map(withId), cases: s.cases.map(withId), conversations: [] };
+};
+var db;
+try {
+  db = JSON.parse(localStorage.getItem(KEY));
+} catch {
+}
+db ??= initial();
+var save = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db));
+  } catch {
+  }
+};
+var NotFound = class extends Error {
+};
+var find = (name, id) => {
+  const x = db[name].find((r) => r.id === id);
+  if (!x) throw new NotFound("データが見つかりません。画面を更新してください。");
+  return x;
+};
+var put = (name, rec) => {
+  const i = db[name].findIndex((r) => r.id === rec.id);
+  if (i < 0) db[name].push(rec);
+  else db[name][i] = rec;
+  return rec;
+};
+function consult({ text: text2, asker, caseId, conversationId }) {
+  text2 = String(text2 ?? "").trim();
+  if (!text2) throw new InputError("相談内容を入力してください");
+  if (!ROLES.includes(asker?.role)) throw new InputError("相談者の区分を選んでください");
+  const conv = conversationId ? find("conversations", conversationId) : null;
+  const caseInfo = caseId ? find("cases", caseId) : null;
+  const history = conv?.turns.map((t) => t.text) ?? [];
+  const search = searchFor(db.knowledge, { text: text2, history, asker, caseInfo });
+  const answer = simpleAnswer({ text: text2, history, asker, caseInfo, search });
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  const turn = { id: newId(), text: text2, asker, caseName: caseInfo?.name ?? "", answer, sources: sourcesOf(search), mode: "simple", at };
+  const conversation = put("conversations", {
+    id: conv?.id ?? newId(),
+    title: conv?.title ?? text2.replace(/\s+/g, " ").slice(0, 40),
+    caseId: caseId || "",
+    updatedAt: at,
+    turns: [...conv?.turns ?? [], turn]
+  });
+  return `${JSON.stringify({ type: "done", conversation })}
+`;
+}
+function saveDoc(body, old) {
+  const doc = validateKnowledge(old?.type ?? body.type, body);
+  if (db.knowledge.some((d) => d.id !== old?.id && docKey(d) === docKey(doc))) {
+    throw new InputError(`「${titleOf(doc.type, doc)}」はすでに登録されています。既存の資料を編集してください。`);
+  }
+  return put("knowledge", { id: old?.id ?? newId(), ...doc });
+}
+function importCsv(type, csv) {
+  let added = 0, updated = 0;
+  for (const doc of csvToDocs(type, csv)) {
+    const old = db.knowledge.find((d) => docKey(d) === docKey(doc));
+    if (old) updated++;
+    else added++;
+    put("knowledge", { id: old?.id ?? newId(), ...doc });
+  }
+  return { added, updated };
+}
+function handle(method, name, id, body) {
+  if (name === "status") return { mode: "demo" };
+  if (name === "reset") {
+    db = initial();
+    return null;
+  }
+  if (name === "consult") return consult(body);
+  if (name === "csv") {
+    if (!Object.hasOwn(KNOWLEDGE_TYPES, id)) throw new NotFound("データが見つかりません。");
+    return method === "POST" ? importCsv(id, body.csv) : docsToCsv(id, db.knowledge.filter((d) => d.type === id));
+  }
+  if (method === "DELETE") {
+    find(name, id);
+    db[name] = db[name].filter((r) => r.id !== id);
+    return null;
+  }
+  if (name === "conversations" && !id) return [...db.conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (method === "GET") return id ? find(name, id) : db[name];
+  const old = id ? find(name, id) : null;
+  return name === "knowledge" ? saveDoc(body, old) : put("cases", { id: old?.id ?? newId(), ...validateCase(body) });
+}
+var realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (url, opts = {}) => {
+  if (typeof url !== "string" || !url.startsWith("/api/")) return realFetch(url, opts);
+  const [name, id] = url.slice(5).split("/");
+  const method = opts.method ?? "GET";
+  try {
+    const out = handle(method, name, id, opts.body ? JSON.parse(opts.body) : {});
+    if (method !== "GET") save();
+    if (out === null) return new Response(null, { status: 204 });
+    return typeof out === "string" ? new Response(out) : Response.json(out);
+  } catch (e) {
+    if (!(e instanceof InputError || e instanceof NotFound)) throw e;
+    return Response.json({ error: e.message }, { status: e instanceof NotFound ? 404 : 400 });
+  }
+};
+
+// public/markdown.js
+var esc = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+var TAGS = { 社内規程: "rule", 実績データ: "case", "P&amp;Dノウハウ": "pd" };
+function inline(s) {
+  return esc(s).replace(/&lt;br\s*\/?&gt;/g, "<br>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/【(社内規程|実績データ|P&amp;Dノウハウ)】/g, (_, t) => `<span class="tag ${TAGS[t]}">${t}</span>`).replace(/「?規程の確認が必要」?/g, "<mark>規程の確認が必要</mark>");
+}
+function cells(line) {
+  const parts = line.trim().replace(/^\|/, "").split(/(?<!\\)\|/).map((c) => c.trim().replaceAll("\\|", "|"));
+  if (parts.at(-1) === "") parts.pop();
+  return parts;
+}
+function renderMarkdown(src) {
+  const lines = src.replace(/\r\n?/g, "\n").split("\n");
+  const out = [];
+  let list = "";
+  const closeList = () => {
+    if (list) out.push(`</${list}>`);
+    list = "";
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let m;
+    if (/^\s*\|/.test(line)) {
+      closeList();
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      i--;
+      const head = cells(rows[0]);
+      const body = rows.slice(1).filter((r) => !/^[\s|:-]+$/.test(r)).map(cells);
+      out.push(`<table><thead><tr>${head.map((h2) => `<th scope="col">${inline(h2)}</th>`).join("")}</tr></thead><tbody>`);
+      for (const r of body) out.push(`<tr>${head.map((h2, c) => `<td data-label="${esc(h2)}">${inline(r[c] ?? "")}</td>`).join("")}</tr>`);
+      out.push("</tbody></table>");
+    } else if (m = line.match(/^(#{1,4})\s+(.*)/)) {
+      closeList();
+      const tag = m[1].length <= 2 ? "h3" : "h4";
+      out.push(`<${tag}>${inline(m[2])}</${tag}>`);
+    } else if (m = line.match(/^\s*(?:([-*])|(\d+)[.)])\s+(.*)/)) {
+      const kind = m[1] ? "ul" : "ol";
+      if (list !== kind) {
+        closeList();
+        out.push(m[2] && m[2] !== "1" ? `<ol start="${m[2]}">` : `<${kind}>`);
+        list = kind;
+      }
+      out.push(`<li>${inline(m[3])}</li>`);
+    } else if (line.trim() && !/^\s*-{3,}\s*$/.test(line)) {
+      closeList();
+      out.push(`<p>${inline(line)}</p>`);
+    } else if (line.trim()) closeList();
+  }
+  closeList();
+  return out.join("");
+}
+function sectionOf(src, title) {
+  const part = `
+${src}`.split(/\n##\s+/).find((s) => s.startsWith(title));
+  return part ? part.slice(part.indexOf("\n") + 1).trim() : "";
+}
+
+// public/app.js
+var $ = (sel, root = document) => root.querySelector(sel);
+var view = $("#view");
+var dialog = $("#dialog");
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === void 0 || v === null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...children.flat().filter((c) => c !== null && c !== void 0 && c !== false));
+  return el;
+}
+async function api(path, { method = "GET", body } = {}) {
+  let res;
+  try {
+    res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body) });
+  } catch {
+    throw new Error("サーバーに接続できません。起動しているか確認してください。");
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "処理に失敗しました");
+  return data;
+}
+var toastTimer;
+function toast(message) {
+  $("#toast").textContent = message;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 4e3);
+}
+var guard = (fn) => async (...args) => {
+  try {
+    await fn(...args);
+  } catch (e) {
+    toast(e.message);
+  }
+};
+async function copy(text2, done) {
+  try {
+    await navigator.clipboard.writeText(text2);
+    toast(done);
+  } catch {
+    toast("コピーできませんでした。文章を選択してコピーしてください。");
+  }
+}
+function confirmDialog(message, action, onOk) {
+  dialog.replaceChildren(h(
+    "div",
+    {},
+    h("p", { class: "confirm" }, message),
+    h(
+      "div",
+      { class: "actions" },
+      h("button", { class: "quiet", onclick: () => dialog.close() }, "キャンセル"),
+      h("button", { class: "danger", type: "button", onclick: guard(async () => {
+        await onOk();
+        dialog.close();
+      }) }, action)
+    )
+  ));
+  dialog.showModal();
+}
+var demo = false;
+async function loadStatus() {
+  const s = await api("/api/status");
+  demo = s.mode === "demo";
+  const mode = $("#mode");
+  mode.textContent = s.mode === "ai" ? "AI回答" : "簡易モード";
+  mode.className = `mode ${s.mode}`;
+  mode.title = s.mode === "ai" ? "Claude が回答を作成します" : "Claude に未接続のため、登録済みの資料から定型で回答します";
+  const notice = $("#notice");
+  if (demo) {
+    mode.textContent = "お試し版";
+    mode.className = "mode simple";
+    mode.title = "AI を使わず、登録済みの資料から定型で回答します";
+    notice.replaceChildren(
+      h("span", {}, "架空の規程による定型回答です（AI は使っていません）。入力内容は、このブラウザの中だけに保存されます。"),
+      h("button", { class: "link", onclick: () => confirmDialog("相談の履歴と、登録・変更した資料や案件を消して、最初の状態に戻します。", "最初の状態に戻す", async () => {
+        await api("/api/reset", { method: "POST" });
+        location.hash = "#home";
+        await afterChange("最初の状態に戻しました");
+      }) }, "最初の状態に戻す")
+    );
+    notice.hidden = false;
+    return;
+  }
+  notice.hidden = !s.hasSamples;
+  notice.replaceChildren(
+    h("span", {}, "架空のサンプル規程・案件が入っています。実際の相談に使う前に削除し、自社の規程を登録してください。"),
+    h("button", { class: "link", onclick: () => confirmDialog("サンプルの規程・手順書・案件をすべて削除します。元に戻せません。", "サンプルを削除", async () => {
+      await api("/api/samples", { method: "DELETE" });
+      await loadStatus();
+      await route();
+      toast("サンプルを削除しました");
+    }) }, "サンプルを削除")
+  );
+}
+var EXAMPLES = [
+  { text: "SaaSの更新案件、何から始めればいい？", role: "調達担当者", expect: "手順書に沿ったステップ表を返し、現行契約の有無を聞き返す" },
+  { text: "什器を買い替えたい", role: "利用部門", expect: "調達部への依頼方法を返し、自部門で発注しないよう示す" },
+  { text: "500万円の発注の決裁者は誰？", role: "調達担当者", expect: "決裁基準が未登録なので、推測せず「規程の確認が必要」と返す" }
+];
+function loadAsker() {
+  try {
+    return { role: ROLES[0], ...JSON.parse(localStorage.getItem("asker")) };
+  } catch {
+    return { role: ROLES[0] };
+  }
+}
+var running = null;
+async function consultPage(id) {
+  const [list, cases, conv] = await Promise.all([api("/api/conversations"), api("/api/cases"), id ? api(`/api/conversations/${id}`) : null]);
+  const asker = loadAsker();
+  const thread = h("div", { class: "thread" });
+  const roleBox = h("fieldset", { class: "roles" }, h("legend", {}, "相談者の区分"), ROLES.map((r) => h("label", {}, h("input", { type: "radio", name: "role", value: r, checked: r === asker.role }), h("span", {}, r))));
+  const dept = h("input", { value: asker.department ?? "", maxlength: 100, autocomplete: "organization-title" });
+  const name = h("input", { value: asker.name ?? "", maxlength: 100, autocomplete: "name" });
+  const caseSel = h("select", {}, h("option", { value: "" }, "紐づけない"), cases.map((c) => h("option", { value: c.id }, c.name)));
+  caseSel.value = cases.some((c) => c.id === conv?.caseId) ? conv.caseId : "";
+  const input = h("textarea", { rows: 2, maxlength: 4e3, "aria-label": "相談内容", placeholder: conv ? "確認事項への回答や、続けて聞きたいこと" : "例：SaaSの更新案件、何から始めればいい？" });
+  const send = h("button", { class: "primary", onclick: submit }, "相談する");
+  const errorBox = h("p", { class: "error", role: "alert", hidden: true });
+  const form = h(
+    "form",
+    { class: "composer" },
+    errorBox,
+    input,
+    h(
+      "div",
+      { class: "composer-row" },
+      roleBox,
+      h("label", { class: "inline" }, "所属", dept),
+      h("label", { class: "inline" }, "氏名", name),
+      h("label", { class: "inline wide" }, "案件", caseSel),
+      send
+    )
+  );
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+      e.preventDefault();
+      send.click();
+    }
+  });
+  if (conv) conv.turns.forEach((t) => thread.append(...turnView(t)));
+  else thread.append(h(
+    "section",
+    { class: "empty" },
+    h("h1", {}, "購買の進め方を相談する"),
+    h("p", {}, "登録された規程と手順書をもとに、担当・必要書類・目安の期間をステップで返します。", demo && "下の質問を押すと、すぐに回答を確認できます。"),
+    h("ul", {}, EXAMPLES.map((ex) => h("li", {}, h("button", { onclick: () => {
+      input.value = ex.text;
+      $(`input[value="${ex.role}"]`, roleBox).checked = true;
+      if (demo) send.click();
+      else input.focus();
+    } }, h("span", {}, ex.text, demo && h("small", {}, `期待する動き：${ex.expect}`)), h("small", {}, ex.role)))))
+  ));
+  const history = h(
+    "aside",
+    { class: "history" },
+    h("a", { class: "new", href: "#home" }, "新しい相談"),
+    list.length ? h("ul", {}, list.map((c) => h(
+      "li",
+      { class: c.id === id ? "current" : "" },
+      h("a", { href: `#c-${c.id}`, "aria-current": c.id === id ? "page" : null }, c.title, h("time", {}, new Date(c.updatedAt).toLocaleDateString("ja-JP"))),
+      h("button", { class: "icon", "aria-label": `「${c.title}」を削除`, title: "削除", onclick: () => confirmDialog(`相談「${c.title}」を削除します。元に戻せません。`, "削除", async () => {
+        await api(`/api/conversations/${c.id}`, { method: "DELETE" });
+        if (c.id === id) location.hash = "#home";
+        else await route();
+      }) }, "×")
+    ))) : h("p", { class: "muted" }, "相談の履歴はここに残ります。")
+  );
+  view.replaceChildren(h("div", { class: "consult" }, history, h("div", { class: "desk" }, thread, form)));
+  if (conv) requestAnimationFrame(() => thread.querySelector(".ask:last-of-type, .turn-start:last-child")?.scrollIntoView());
+  async function submit(e) {
+    e.preventDefault();
+    if (running) {
+      running.abort();
+      return;
+    }
+    const text2 = input.value.trim();
+    if (!text2) {
+      input.focus();
+      return;
+    }
+    const who = { role: $("input:checked", roleBox).value, department: dept.value.trim(), name: name.value.trim() };
+    try {
+      localStorage.setItem("asker", JSON.stringify(who));
+    } catch {
+    }
+    errorBox.hidden = true;
+    const empty = $(".empty", thread);
+    empty?.remove();
+    const ask = askView({ text: text2, asker: who, caseName: caseSel.value ? caseSel.selectedOptions[0].text : "" });
+    const body = h("div", { class: "answer-body" }, h("p", { class: "wait" }, "規程と手順書を確認しています"));
+    const sheet = h("article", { class: "answer", "aria-busy": "true" }, body);
+    thread.append(ask, sheet);
+    ask.scrollIntoView({ block: "start" });
+    input.value = "";
+    send.textContent = "中止する";
+    const ctrl = running = new AbortController();
+    let answer = "", done = null, frame = 0;
+    try {
+      const res = await fetch("/api/consult", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text2, asker: who, caseId: caseSel.value, conversationId: id })
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "相談を送信できませんでした");
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buf = "";
+      for (; ; ) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buf += value;
+        const lines = buf.split("\n");
+        buf = lines.pop();
+        for (const msg of lines.filter(Boolean).map(JSON.parse)) {
+          if (msg.type === "delta") {
+            answer += msg.text;
+            frame ||= requestAnimationFrame(() => {
+              frame = 0;
+              body.innerHTML = renderMarkdown(answer);
+            });
+          } else if (msg.type === "error") throw new Error(msg.error);
+          else if (msg.type === "done") done = msg.conversation;
+        }
+      }
+      if (!done) throw new Error("回答が途中で切れました。もう一度お試しください。");
+      cancelAnimationFrame(frame);
+      running = null;
+      if (!sheet.isConnected) return;
+      if (id) {
+        sheet.replaceWith(answerView(done.turns.at(-1)));
+        send.textContent = "相談する";
+      } else location.hash = `#c-${done.id}`;
+    } catch (err) {
+      cancelAnimationFrame(frame);
+      running = null;
+      if (!sheet.isConnected) return;
+      ask.remove();
+      sheet.remove();
+      if (empty && !thread.children.length) thread.append(empty);
+      input.value = text2;
+      send.textContent = "相談する";
+      errorBox.textContent = err.name === "AbortError" ? "中止しました。相談内容は残してあります。" : err instanceof TypeError ? "サーバーに接続できません。起動しているか確認してください。" : err.message;
+      errorBox.hidden = false;
+    }
+  }
+}
+var askView = (t) => h(
+  "section",
+  { class: "ask" },
+  h("p", { class: "ask-meta" }, [t.asker.role, t.asker.department, t.asker.name, t.caseName && `案件：${t.caseName}`].filter(Boolean).join("　")),
+  h("p", { class: "ask-text" }, t.text)
+);
+var turnView = (t) => [askView(t), answerView(t)];
+function answerView(t) {
+  const body = h("div", { class: "answer-body" });
+  body.innerHTML = renderMarkdown(t.answer);
+  const handoffText = sectionOf(t.answer, "詳しく調べる場合");
+  const agents = HANDOFF_AGENTS.filter((a) => handoffText.includes(a.name));
+  const { hits, excluded } = t.sources;
+  return h(
+    "article",
+    { class: "answer" },
+    body,
+    agents.length > 0 && h(
+      "div",
+      { class: "handoff" },
+      h("p", {}, "引き継ぎ文をコピーして、担当エージェントに貼り付けてください。"),
+      agents.map((a) => h("button", { class: "quiet", onclick: () => copy(handoffMessage(a, t, handoffText), `No.${a.no} への引き継ぎ文をコピーしました`) }, `No.${a.no} ${a.name}`))
+    ),
+    h(
+      "details",
+      { class: "sources" },
+      h("summary", {}, `検索でヒットした資料 ${hits.length}件`, excluded.length > 0 && `（廃止のため除外 ${excluded.length}件）`),
+      h("ul", {}, hits.map((s) => sourceItem(s)), excluded.map((s) => sourceItem(s, true)))
+    ),
+    h(
+      "div",
+      { class: "answer-foot" },
+      h("span", {}, `${new Date(t.at).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })}　${t.mode === "ai" ? "AIによる回答。根拠の条文を確認してください。" : "簡易モードの定型回答"}`),
+      h("button", { class: "link", onclick: () => copy(t.answer, "回答をコピーしました") }, "回答をコピー")
+    )
+  );
+}
+var sourceItem = (s, off = false) => h(
+  "li",
+  { class: off ? "off" : "" },
+  h("span", { class: `tag ${s.source === "社内規程" ? "rule" : "pd"}` }, off ? "廃止" : s.source),
+  h(
+    "div",
+    {},
+    h("strong", {}, s.title),
+    s.date && h("small", {}, s.date),
+    s.body && h("p", {}, s.body),
+    s.steps && h("ol", {}, s.steps.map((x) => h("li", {}, x)))
+  )
+);
+function handoffMessage(agent, t, section) {
+  const lines = section.split("\n").filter((l) => l.includes(agent.name)).map((l) => l.replace(/^\s*[-*]\s*/, ""));
+  return [
+    `【No.54 購買業務相談から No.${agent.no} ${agent.name}への引き継ぎ】`,
+    `相談者：${[t.asker.department, t.asker.name].filter(Boolean).join(" ") || "未入力"}（${t.asker.role}）`,
+    t.caseName && `案件：${t.caseName}`,
+    `相談内容：${t.text}`,
+    `要点：${sectionOf(t.answer, "相談の要点")}`,
+    `引き継ぐ内容：${lines.join("／")}`
+  ].filter(Boolean).join("\n");
+}
+function field(f, value) {
+  let el;
+  if (f.type === "select") {
+    el = h("select", { name: f.key }, f.options.map((o) => h("option", { value: o }, o)));
+    el.value = value || f.options[0];
+  } else if (f.type === "textarea") el = h("textarea", { name: f.key, rows: 4, required: f.required, value: value ?? "" });
+  else el = h("input", { name: f.key, type: f.type === "number" ? "text" : f.type ?? "text", inputmode: f.type === "number" ? "numeric" : null, required: f.required, value: value ?? "" });
+  return h("label", { class: f.type === "textarea" ? "full" : "" }, h("span", {}, f.label, f.required && h("em", {}, "必須")), el);
+}
+function editDialog({ title, fields, item = {}, steps, save: save2 }) {
+  const err = h("p", { class: "error", role: "alert", hidden: true });
+  const stepBox = h("div", { class: "steps" });
+  const addStep = (s = {}) => {
+    const row = h(
+      "div",
+      { class: "step" },
+      STEP_FIELDS.map((f) => field(f, s[f.key])),
+      h("button", { type: "button", class: "link", onclick: () => row.remove() }, "このステップを削除")
+    );
+    stepBox.append(row);
+  };
+  if (steps) (item.steps?.length ? item.steps : [{}]).forEach(addStep);
+  const read = (root, defs) => Object.fromEntries(defs.map((f) => [f.key, $(`[name="${f.key}"]`, root).value]));
+  const base = h("div", { class: "fields" }, fields.map((f) => field(f, item[f.key])));
+  const onSave = async (e) => {
+    e.preventDefault();
+    if (!e.target.form.reportValidity()) return;
+    try {
+      await save2({ ...read(base, fields), ...steps && { steps: [...stepBox.children].map((r) => read(r, STEP_FIELDS)) } });
+      dialog.close();
+    } catch (x) {
+      err.textContent = x.message;
+      err.hidden = false;
+      err.scrollIntoView({ block: "nearest" });
+    }
+  };
+  dialog.replaceChildren(h(
+    "form",
+    {},
+    h("h2", {}, title),
+    base,
+    steps && h("h3", {}, "ステップ"),
+    steps && stepBox,
+    steps && h("button", { type: "button", class: "quiet", onclick: () => addStep() }, "ステップを追加"),
+    err,
+    h("div", { class: "actions" }, h("button", { type: "button", class: "quiet", onclick: () => dialog.close() }, "キャンセル"), h("button", { class: "primary", onclick: onSave }, "保存"))
+  ));
+  dialog.showModal();
+}
+var rowActions = (label, edit, remove) => h(
+  "div",
+  { class: "row-actions" },
+  h("button", { class: "link", "aria-label": `${label}を編集`, onclick: edit }, "編集"),
+  h("button", { class: "link", "aria-label": `${label}を削除`, onclick: () => confirmDialog(`「${label}」を削除します。元に戻せません。`, "削除", remove) }, "削除")
+);
+var afterChange = async (message) => {
+  await loadStatus();
+  await route();
+  toast(message);
+};
+async function casesPage() {
+  const cases = await api("/api/cases");
+  const edit = (c) => editDialog({
+    title: c ? "案件を編集" : "案件を登録",
+    fields: CASE_FIELDS,
+    item: c,
+    save: async (body) => {
+      await api(`/api/cases${c ? `/${c.id}` : ""}`, { method: c ? "PUT" : "POST", body });
+      await afterChange("案件を保存しました");
+    }
+  });
+  view.replaceChildren(h(
+    "div",
+    { class: "page" },
+    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "案件"), h("p", {}, "相談に紐づけると、予算・納期・契約の有無を踏まえて回答します。")), h("button", { class: "primary", onclick: () => edit() }, "案件を登録")),
+    cases.length ? h("ul", { class: "records" }, cases.map((c) => h(
+      "li",
+      {},
+      h(
+        "div",
+        { class: "record" },
+        h("h2", {}, c.name),
+        h("dl", {}, CASE_FIELDS.slice(1).filter((f) => c[f.key] !== "").map((f) => h("div", {}, h("dt", {}, f.label), h("dd", {}, f.type === "number" ? c[f.key].toLocaleString("ja-JP") : c[f.key]))))
+      ),
+      rowActions(c.name, () => edit(c), async () => {
+        await api(`/api/cases/${c.id}`, { method: "DELETE" });
+        await afterChange("案件を削除しました");
+      })
+    ))) : h("p", { class: "none" }, "案件はまだありません。")
+  ));
+}
+async function readCsv(file) {
+  const buf = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder("shift_jis").decode(buf);
+  }
+}
+async function knowledgePage(type) {
+  if (!Object.hasOwn(KNOWLEDGE_TYPES, type)) type = "regulation";
+  const all = await api("/api/knowledge");
+  const def = KNOWLEDGE_TYPES[type];
+  const docs = all.filter((d) => d.type === type);
+  const edit = (d) => editDialog({
+    title: `${def.label}を${d ? "編集" : "登録"}`,
+    fields: def.fields,
+    item: d,
+    steps: def.hasSteps,
+    save: async (body) => {
+      await api(`/api/knowledge${d ? `/${d.id}` : ""}`, { method: d ? "PUT" : "POST", body: { ...body, type } });
+      await afterChange("資料を保存しました");
+    }
+  });
+  const file = h("input", { type: "file", accept: ".csv,text/csv", hidden: true, onchange: guard(async () => {
+    const f = file.files[0];
+    file.value = "";
+    if (!f) return;
+    const r = await api(`/api/csv/${type}`, { method: "POST", body: { csv: await readCsv(f) } });
+    await afterChange(`CSV を取り込みました（追加 ${r.added}件、更新 ${r.updated}件）`);
+  }) });
+  const missingCriteria = type === "regulation" && !docs.some((d) => d.kind === "決裁基準" && d.status === "有効");
+  view.replaceChildren(h(
+    "div",
+    { class: "page" },
+    h(
+      "div",
+      { class: "page-head" },
+      h("div", {}, h("h1", {}, "ナレッジ"), h("p", {}, "回答の根拠になる資料です。廃止にした資料は根拠に使いません。")),
+      h(
+        "div",
+        { class: "buttons" },
+        file,
+        demo ? h("button", { class: "quiet", onclick: async () => copy(await (await fetch(`/api/csv/${type}`)).text(), "CSV の内容をコピーしました") }, "CSVをコピー") : h("a", { class: "button quiet", href: `/api/csv/${type}`, download: "" }, "CSVを書き出す"),
+        h("button", { class: "quiet", onclick: () => file.click() }, "CSVを取り込む"),
+        h("button", { class: "primary", onclick: () => edit() }, "資料を登録")
+      )
+    ),
+    h("nav", { class: "tabs", "aria-label": "ナレッジの種類" }, Object.entries(KNOWLEDGE_TYPES).map(([k, t]) => h("a", { href: `#knowledge-${k}`, "aria-current": k === type ? "page" : null }, t.label, h("small", {}, all.filter((d) => d.type === k).length)))),
+    h("p", { class: "muted" }, `更新の目安：${def.cycle}。取り込む CSV の列は、${demo ? "コピーした" : "書き出した"} CSV と同じにしてください。${def.keys.map((k) => def.fields.find((f) => f.key === k).label).join("と")}が同じ資料は上書きします。`),
+    missingCriteria && h("p", { class: "caution" }, "有効な決裁基準が未登録です。決裁者や金額基準の相談には「規程の確認が必要」と回答します。"),
+    docs.length ? h("ul", { class: "records" }, docs.map((d) => h(
+      "li",
+      { class: d.status === "廃止" ? "off" : "" },
+      h(
+        "div",
+        { class: "record" },
+        h("h2", {}, type === "faq" ? d.question : titleOf(type, d), d.status === "廃止" && h("span", { class: "tag" }, "廃止")),
+        h("p", { class: "muted" }, [d.kind, d.department, d.date].filter(Boolean).join("　")),
+        (d.body || d.answer) && h("p", {}, d.body || d.answer),
+        d.steps && h("ol", {}, d.steps.map((s) => h("li", {}, s.task, h("small", {}, [s.owner, s.docs, s.duration].filter(Boolean).join("／"))))),
+        d.notes && h("p", {}, d.notes)
+      ),
+      rowActions(titleOf(type, d), () => edit(d), async () => {
+        await api(`/api/knowledge/${d.id}`, { method: "DELETE" });
+        await afterChange("資料を削除しました");
+      })
+    ))) : h("p", { class: "none" }, `${def.label}はまだありません。`)
+  ));
+}
+async function route() {
+  running?.abort();
+  running = null;
+  const [page, ...rest] = (location.hash.slice(1) || "home").split("-");
+  const arg = rest.join("-");
+  for (const a of document.querySelectorAll(".top nav a")) {
+    if (a.getAttribute("href") === `#${page === "c" ? "home" : page}`) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  try {
+    if (page === "cases") await casesPage();
+    else if (page === "knowledge") await knowledgePage(arg);
+    else await consultPage(page === "c" ? arg : void 0);
+  } catch (e) {
+    view.replaceChildren(h("div", { class: "page" }, h("p", { class: "error" }, e.message), h("a", { href: "#home" }, "相談画面に戻る")));
+  }
+}
+addEventListener("hashchange", () => {
+  dialog.close();
+  route();
+  scrollTo(0, 0);
+});
+await guard(loadStatus)();
+route();
+</script>
+</body>
+</html>

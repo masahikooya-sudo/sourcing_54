@@ -5,16 +5,12 @@ import { KNOWLEDGE_TYPES, ROLES, titleOf } from '../public/schema.js';
 import { AgentError, askClaude, hasCredentials } from './claude.js';
 import { csvToDocs, docKey, docsToCsv } from './csv.js';
 import { buildUserMessage } from './prompt.js';
-import { searchKnowledge } from './search.js';
+import { searchFor, sourcesOf } from './search.js';
 import { simpleAnswer } from './simple.js';
 import { InputError, validateCase, validateKnowledge } from './validate.js';
 
 const MAX_TEXT = 4000;
 const short = (v) => String(v ?? '').trim().slice(0, 100);
-const toSource = (d) => ({
-  id: d.id, title: titleOf(d.type, d), source: KNOWLEDGE_TYPES[d.type].source, kind: d.kind ?? KNOWLEDGE_TYPES[d.type].label,
-  date: d.date, body: d.body ?? d.answer ?? d.notes ?? '', steps: d.steps?.map((s) => s.task),
-});
 
 /** ask を渡さなければ、認証情報の有無で Claude と簡易モードを切り替える */
 export function createApp(store, { ask = hasCredentials() ? askClaude : null } = {}) {
@@ -108,7 +104,7 @@ export function createApp(store, { ask = hasCredentials() ? askClaude : null } =
 
     const turns = conv?.turns ?? [];
     const history = turns.map((t) => t.text);
-    const search = searchKnowledge(store.list('knowledge'), [...history, text, caseInfo?.category, caseInfo?.item].filter(Boolean).join('\n'), role === '利用部門' ? '利用部門 発注 依頼' : '');
+    const search = searchFor(store.list('knowledge'), { text, history, asker, caseInfo });
     const prompt = buildUserMessage({ text, asker, caseInfo, search });
 
     // 1行に1つの JSON を流す
@@ -116,7 +112,7 @@ export function createApp(store, { ask = hasCredentials() ? askClaude : null } =
     const send = (o) => { if (!res.destroyed) res.write(`${JSON.stringify(o)}\n`); };
     const abort = new AbortController();
     res.on('close', () => abort.abort());
-    const sources = { hits: search.hits.map(toSource), excluded: search.excluded.map(toSource) };
+    const sources = sourcesOf(search);
     send({ type: 'sources', sources });
 
     try {

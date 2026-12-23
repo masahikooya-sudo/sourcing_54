@@ -46,21 +46,38 @@ async function copy(text, done) {
 }
 
 function confirmDialog(message, action, onOk) {
-  dialog.replaceChildren(h('form', { method: 'dialog' },
+  dialog.replaceChildren(h('div', {},
     h('p', { class: 'confirm' }, message),
     h('div', { class: 'actions' },
-      h('button', { class: 'quiet', value: 'cancel' }, 'キャンセル'),
+      h('button', { class: 'quiet', onclick: () => dialog.close() }, 'キャンセル'),
       h('button', { class: 'danger', type: 'button', onclick: guard(async () => { await onOk(); dialog.close(); }) }, action))));
   dialog.showModal();
 }
 
+let demo = false; // ブラウザだけで動くお試し版か
+
 async function loadStatus() {
   const s = await api('/api/status');
+  demo = s.mode === 'demo';
   const mode = $('#mode');
   mode.textContent = s.mode === 'ai' ? 'AI回答' : '簡易モード';
   mode.className = `mode ${s.mode}`;
   mode.title = s.mode === 'ai' ? 'Claude が回答を作成します' : 'Claude に未接続のため、登録済みの資料から定型で回答します';
   const notice = $('#notice');
+  if (demo) {
+    mode.textContent = 'お試し版';
+    mode.className = 'mode simple';
+    mode.title = 'AI を使わず、登録済みの資料から定型で回答します';
+    notice.replaceChildren(
+      h('span', {}, '架空の規程による定型回答です（AI は使っていません）。入力内容は、このブラウザの中だけに保存されます。'),
+      h('button', { class: 'link', onclick: () => confirmDialog('相談の履歴と、登録・変更した資料や案件を消して、最初の状態に戻します。', '最初の状態に戻す', async () => {
+        await api('/api/reset', { method: 'POST' });
+        location.hash = '#home';
+        await afterChange('最初の状態に戻しました');
+      }) }, '最初の状態に戻す'));
+    notice.hidden = false;
+    return;
+  }
   notice.hidden = !s.hasSamples;
   notice.replaceChildren(
     h('span', {}, '架空のサンプル規程・案件が入っています。実際の相談に使う前に削除し、自社の規程を登録してください。'),
@@ -74,9 +91,9 @@ async function loadStatus() {
 
 // ───────── 相談 ─────────
 const EXAMPLES = [
-  { text: 'SaaSの更新案件、何から始めればいい？', role: '調達担当者' },
-  { text: '什器を買い替えたい', role: '利用部門' },
-  { text: '500万円の発注の決裁者は誰？', role: '調達担当者' },
+  { text: 'SaaSの更新案件、何から始めればいい？', role: '調達担当者', expect: '手順書に沿ったステップ表を返し、現行契約の有無を聞き返す' },
+  { text: '什器を買い替えたい', role: '利用部門', expect: '調達部への依頼方法を返し、自部門で発注しないよう示す' },
+  { text: '500万円の発注の決裁者は誰？', role: '調達担当者', expect: '決裁基準が未登録なので、推測せず「規程の確認が必要」と返す' },
 ];
 function loadAsker() {
   try { return { role: ROLES[0], ...JSON.parse(localStorage.getItem('asker')) }; } catch { return { role: ROLES[0] }; }
@@ -95,10 +112,10 @@ async function consultPage(id) {
   const caseSel = h('select', {}, h('option', { value: '' }, '紐づけない'), cases.map((c) => h('option', { value: c.id }, c.name)));
   caseSel.value = cases.some((c) => c.id === conv?.caseId) ? conv.caseId : '';
   const input = h('textarea', { rows: 2, maxlength: 4000, 'aria-label': '相談内容', placeholder: conv ? '確認事項への回答や、続けて聞きたいこと' : '例：SaaSの更新案件、何から始めればいい？' });
-  const send = h('button', { class: 'primary' }, '相談する');
+  const send = h('button', { class: 'primary', onclick: submit }, '相談する');
   const errorBox = h('p', { class: 'error', role: 'alert', hidden: true });
 
-  const form = h('form', { class: 'composer', onsubmit: submit }, errorBox, input,
+  const form = h('form', { class: 'composer' }, errorBox, input,
     h('div', { class: 'composer-row' },
       roleBox,
       h('label', { class: 'inline' }, '所属', dept),
@@ -106,26 +123,26 @@ async function consultPage(id) {
       h('label', { class: 'inline wide' }, '案件', caseSel),
       send));
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); send.click(); }
   });
 
   if (conv) conv.turns.forEach((t) => thread.append(...turnView(t)));
   else thread.append(h('section', { class: 'empty' },
     h('h1', {}, '購買の進め方を相談する'),
-    h('p', {}, '登録された規程と手順書をもとに、担当・必要書類・目安の期間をステップで返します。'),
+    h('p', {}, '登録された規程と手順書をもとに、担当・必要書類・目安の期間をステップで返します。', demo && '下の質問を押すと、すぐに回答を確認できます。'),
     h('ul', {}, EXAMPLES.map((ex) => h('li', {}, h('button', { onclick: () => {
       input.value = ex.text;
       $(`input[value="${ex.role}"]`, roleBox).checked = true;
-      input.focus();
-    } }, h('span', {}, ex.text), h('small', {}, ex.role)))))));
+      if (demo) send.click(); else input.focus();
+    } }, h('span', {}, ex.text, demo && h('small', {}, `期待する動き：${ex.expect}`)), h('small', {}, ex.role)))))));
 
   const history = h('aside', { class: 'history' },
-    h('a', { class: 'new', href: '#/' }, '新しい相談'),
+    h('a', { class: 'new', href: '#home' }, '新しい相談'),
     list.length ? h('ul', {}, list.map((c) => h('li', { class: c.id === id ? 'current' : '' },
-      h('a', { href: `#/c/${c.id}`, 'aria-current': c.id === id ? 'page' : null }, c.title, h('time', {}, new Date(c.updatedAt).toLocaleDateString('ja-JP'))),
+      h('a', { href: `#c-${c.id}`, 'aria-current': c.id === id ? 'page' : null }, c.title, h('time', {}, new Date(c.updatedAt).toLocaleDateString('ja-JP'))),
       h('button', { class: 'icon', 'aria-label': `「${c.title}」を削除`, title: '削除', onclick: () => confirmDialog(`相談「${c.title}」を削除します。元に戻せません。`, '削除', async () => {
         await api(`/api/conversations/${c.id}`, { method: 'DELETE' });
-        if (c.id === id) location.hash = '#/'; else await route();
+        if (c.id === id) location.hash = '#home'; else await route();
       }) }, '×')))) : h('p', { class: 'muted' }, '相談の履歴はここに残ります。'));
 
   view.replaceChildren(h('div', { class: 'consult' }, history, h('div', { class: 'desk' }, thread, form)));
@@ -137,7 +154,7 @@ async function consultPage(id) {
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     const who = { role: $('input:checked', roleBox).value, department: dept.value.trim(), name: name.value.trim() };
-    localStorage.setItem('asker', JSON.stringify(who));
+    try { localStorage.setItem('asker', JSON.stringify(who)); } catch { /* 保存できない環境では覚えない */ }
     errorBox.hidden = true;
     const empty = $('.empty', thread);
     empty?.remove();
@@ -179,7 +196,7 @@ async function consultPage(id) {
       if (id) {
         sheet.replaceWith(answerView(done.turns.at(-1)));
         send.textContent = '相談する';
-      } else location.hash = `#/c/${done.id}`;
+      } else location.hash = `#c-${done.id}`;
     } catch (err) {
       cancelAnimationFrame(frame);
       running = null;
@@ -255,18 +272,21 @@ function editDialog({ title, fields, item = {}, steps, save }) {
   if (steps) (item.steps?.length ? item.steps : [{}]).forEach(addStep);
   const read = (root, defs) => Object.fromEntries(defs.map((f) => [f.key, $(`[name="${f.key}"]`, root).value]));
   const base = h('div', { class: 'fields' }, fields.map((f) => field(f, item[f.key])));
-  dialog.replaceChildren(h('form', { onsubmit: async (e) => {
+  // 埋め込み先によってはフォーム送信が使えないため、ボタンのクリックで処理する（Enter キーでもクリックになる）
+  const onSave = async (e) => {
     e.preventDefault();
+    if (!e.target.form.reportValidity()) return;
     try {
       await save({ ...read(base, fields), ...(steps && { steps: [...stepBox.children].map((r) => read(r, STEP_FIELDS)) }) });
       dialog.close();
     } catch (x) { err.textContent = x.message; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); }
-  } },
+  };
+  dialog.replaceChildren(h('form', {},
   h('h2', {}, title), base,
   steps && h('h3', {}, 'ステップ'), steps && stepBox,
   steps && h('button', { type: 'button', class: 'quiet', onclick: () => addStep() }, 'ステップを追加'),
   err,
-  h('div', { class: 'actions' }, h('button', { type: 'button', class: 'quiet', onclick: () => dialog.close() }, 'キャンセル'), h('button', { class: 'primary' }, '保存'))));
+  h('div', { class: 'actions' }, h('button', { type: 'button', class: 'quiet', onclick: () => dialog.close() }, 'キャンセル'), h('button', { class: 'primary', onclick: onSave }, '保存'))));
   dialog.showModal();
 }
 
@@ -319,12 +339,14 @@ async function knowledgePage(type) {
   view.replaceChildren(h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'ナレッジ'), h('p', {}, '回答の根拠になる資料です。廃止にした資料は根拠に使いません。')),
       h('div', { class: 'buttons' }, file,
-        h('a', { class: 'button quiet', href: `/api/csv/${type}`, download: '' }, 'CSVを書き出す'),
+        demo
+          ? h('button', { class: 'quiet', onclick: async () => copy(await (await fetch(`/api/csv/${type}`)).text(), 'CSV の内容をコピーしました') }, 'CSVをコピー')
+          : h('a', { class: 'button quiet', href: `/api/csv/${type}`, download: '' }, 'CSVを書き出す'),
         h('button', { class: 'quiet', onclick: () => file.click() }, 'CSVを取り込む'),
         h('button', { class: 'primary', onclick: () => edit() }, '資料を登録'))),
     h('nav', { class: 'tabs', 'aria-label': 'ナレッジの種類' }, Object.entries(KNOWLEDGE_TYPES).map(([k, t]) =>
-      h('a', { href: `#/knowledge/${k}`, 'aria-current': k === type ? 'page' : null }, t.label, h('small', {}, all.filter((d) => d.type === k).length)))),
-    h('p', { class: 'muted' }, `更新の目安：${def.cycle}。取り込む CSV の列は、書き出した CSV と同じにしてください。${def.keys.map((k) => def.fields.find((f) => f.key === k).label).join('と')}が同じ資料は上書きします。`),
+      h('a', { href: `#knowledge-${k}`, 'aria-current': k === type ? 'page' : null }, t.label, h('small', {}, all.filter((d) => d.type === k).length)))),
+    h('p', { class: 'muted' }, `更新の目安：${def.cycle}。取り込む CSV の列は、${demo ? 'コピーした' : '書き出した'} CSV と同じにしてください。${def.keys.map((k) => def.fields.find((f) => f.key === k).label).join('と')}が同じ資料は上書きします。`),
     missingCriteria && h('p', { class: 'caution' }, '有効な決裁基準が未登録です。決裁者や金額基準の相談には「規程の確認が必要」と回答します。'),
     docs.length ? h('ul', { class: 'records' }, docs.map((d) => h('li', { class: d.status === '廃止' ? 'off' : '' },
       h('div', { class: 'record' }, h('h2', {}, type === 'faq' ? d.question : titleOf(type, d), d.status === '廃止' && h('span', { class: 'tag' }, '廃止')),
@@ -340,19 +362,19 @@ async function knowledgePage(type) {
 async function route() {
   running?.abort();
   running = null;
-  const [, page = '', arg] = location.hash.split('/');
+  const [page, ...rest] = (location.hash.slice(1) || 'home').split('-');
+  const arg = rest.join('-');
   for (const a of document.querySelectorAll('.top nav a')) {
-    const target = a.getAttribute('href').split('/')[1];
-    if (target === (page === 'c' ? '' : page)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.getAttribute('href') === `#${page === 'c' ? 'home' : page}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   try {
     if (page === 'cases') await casesPage();
     else if (page === 'knowledge') await knowledgePage(arg);
     else await consultPage(page === 'c' ? arg : undefined);
   } catch (e) {
-    view.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'error' }, e.message), h('a', { href: '#/' }, '相談画面に戻る')));
+    view.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'error' }, e.message), h('a', { href: '#home' }, '相談画面に戻る')));
   }
 }
 addEventListener('hashchange', () => { dialog.close(); route(); scrollTo(0, 0); });
-guard(loadStatus)();
+await guard(loadStatus)();
 route();
